@@ -1,6 +1,84 @@
 # 微信小程序
 ## 小程序登录 
    1. 授权的操作
+ 
+// 点击授权
+
+   bindGetUserInfo: function(e) {
+    if (!e.detail.userInfo) {
+      wx.showModal({
+        title: '警告通知',
+        content: '您点击了拒绝授权,将无法正常显示个人信息,点击确定重新获取授权。',
+        showCancel: false,
+        success: function(res) {
+          if (res.confirm) {}
+        }
+      })
+      return;
+    }
+    if (app.globalData.isConnected) {
+      wx.setStorageSync('userInfo', e.detail.userInfo)
+      let enn_openid = wx.getStorageSync('enn_openid');
+      if (enn_openid) {
+        app.globalData.openId = wx.getStorageSync('enn_openid');
+      } else {
+        this.getOpenid();
+      }
+      app.globalData.userInfo = e.detail.userInfo;
+      wx.setStorageSync('userInfo', e.detail.userInfo)
+    } else {
+      wx.showToast({
+        title: '当前无网络',
+        icon: 'none',
+      })
+    }
+  },
+
+ 2. 登录
+
+// 微信登录
+ wx.login({
+      success: res => {
+        wx.request({
+          url: 'https://baoxian.enn.cn/xaejb/channel/api/wechar/login/' + res.code,
+          data: {},
+          success: res => {
+            wx.setStorageSync('openId', res.data.openId)
+            //openId: "oz2kQ5fcTtzx4rwLvruFL_v9Q5-M"
+            // session_key: "kCaVdHoEGZm62m5xYCgzHQ=="
+            wx.request({
+              url: app.globalData.api + app.globalData.advisor + 'saveopenid',
+              method: 'POST',
+              data: {
+                openId: wx.getStorageSync('openId')
+              },
+              header: {
+                'Content-Type': 'application/json'
+              },
+              success: res => {
+                console.log(res.data.data)
+                // 回到原来的地方放
+
+              }
+            })
+            wx.navigateBack();
+          }
+        })
+      },
+    })
+   3. 返回上一页
+ 
+    // 回到原来的地方放
+        var pages = getCurrentPages();
+        var currPage = pages[pages.length - 1]; //当前页面
+        var prevPage = pages[pages.length - 2]; //上一个页面
+        //直接调用上一个页面对象的setData()方法，把数据存到上一个页面中去
+        prevPage.setData({
+          userInfo: app.globalData.userInfo
+        });
+        wx.navigateBack({
+          delta: 1
+        })
 ## 小程序请求
 ##  小程序二维码的生成
 1. [获取二维码文档](https://developers.weixin.qq.com/miniprogram/dev/api/getWXACodeUnlimit.html)
@@ -41,4 +119,5 @@
         stream.flush();
         stream.close();
     }
-
+3. 路由的选择
+[微信小程序路由](https://developers.weixin.qq.com/miniprogram/dev/api/wx.navigateBack.html) 
